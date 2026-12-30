@@ -360,3 +360,5 @@ async function main(){
  if(!db||!user)return;
  app.innerHTML='<p class="empty">Loading…</p>';
  setTimeout(()=>{if(app.innerHTML.includes("Loading…"))app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="err">Loading is stuck. Details: '+esc(window._lastErr||"no error reported")+'</p><button class="btn sm" data-a="out">Sign out</button></div>'},8000);
+}
+main().catch(e=>{console.error(e);app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="err">App startup failed. Reload the page and try again.</p><button class="btn sm" onclick="location.reload()">Reload</button></div>'});
