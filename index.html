@@ -312,7 +312,6 @@ function render(){
  if(tab==="ad"&&m.role!=="admin")tab="tt";
  app.innerHTML=`<div class="top"><div><h1>Campus Scheduler</h1><span class="who">Live data, updated ${new Date(lastSync).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span><span class="who">${esc(m.name)}<span class="badge">${esc(m.role)}</span>${m.section?" · section "+esc(m.section):""}</span></div><button class="btn sm" data-a="out">Sign out</button></div><div class="tabs">${tabs.map(t=>`<button data-a="tab" data-id="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("")}</div><div class="panel">${tab==="tt"?ttHTML(m,bad):tab==="tk"?taskHTML(m):tab==="pg"?progHTML(m):tab==="at"?attHTML(m):tab==="nt"?noteHTML(m):adminHTML()}</div>`;
 }
-}
 document.addEventListener("focusout",()=>{if(dirty){dirty=false;setTimeout(render,0)}});
 const app=$("#app");
 app.addEventListener("click",e=>{
