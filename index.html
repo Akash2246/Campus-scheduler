@@ -300,6 +300,8 @@ function ttHTML(m,bad){
  if(staff())h+=`<form id="sf"><h2>Add a class</h2><div class="row"><label>Course<input name="course" required maxlength="40"></label><label>Section<input name="section" required maxlength="15" placeholder="CSE-A"></label><label>Faculty<input name="faculty" required maxlength="40" value="${esc(m.role==="faculty"?m.name:"")}" ${m.role==="faculty"?"readonly":""}></label></div><div class="row"><label>Day<select name="day">${DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join("")}</select></label><label>Start<input type="time" name="start" value="09:00" required></label><label>End<input type="time" name="end" value="10:00" required></label><label>Room<input name="room" required maxlength="20"></label></div><div class="err" role="alert">${esc(err)}</div><button class="btn">Add class</button></form>`;
  return h;
 }
+function render(){
+ const m=M();
  if(!m){
   if(me.isOwner)return;
   app.innerHTML=`<div class="panel gate"><h1>Campus Scheduler</h1><p class="meta">Create your profile to see timetables and deadlines.</p><form id="su"><label>Your name<input name="name" required maxlength="40" value="${esc(me.name)}"></label><label>I am a<select name="role"><option value="student">Student</option><option value="faculty">Faculty member</option></select></label><label>Section (students)<input name="section" maxlength="15" placeholder="CSE-A"></label><button class="btn">Create profile</button></form></div>`;return;
@@ -309,6 +311,7 @@ function ttHTML(m,bad){
  const un=vn(m).filter(n=>n.at>seen&&n.by!==me.id).length;const tabs=[["tt","Timetable"],["tk","Tasks and deadlines"],["pg","Progress"],["at","Attendance"],["nt","Notifications"+(un?" ("+un+" new)":"")],...(m.role==="admin"?[["ad","Admin"+(bad.size?" ("+bad.size+" clashing)":"")]]:[])];
  if(tab==="ad"&&m.role!=="admin")tab="tt";
  app.innerHTML=`<div class="top"><div><h1>Campus Scheduler</h1><span class="who">Live data, updated ${new Date(lastSync).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span><span class="who">${esc(m.name)}<span class="badge">${esc(m.role)}</span>${m.section?" · section "+esc(m.section):""}</span></div><button class="btn sm" data-a="out">Sign out</button></div><div class="tabs">${tabs.map(t=>`<button data-a="tab" data-id="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("")}</div><div class="panel">${tab==="tt"?ttHTML(m,bad):tab==="tk"?taskHTML(m):tab==="pg"?progHTML(m):tab==="at"?attHTML(m):tab==="nt"?noteHTML(m):adminHTML()}</div>`;
+}
 }
 document.addEventListener("focusout",()=>{if(dirty){dirty=false;setTimeout(render,0)}});
 const app=$("#app");
@@ -358,7 +361,15 @@ async function main(){
  try{await Promise.race([boot(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Authentication startup timed out")),9000))])}catch(e){console.error(e);clearTimeout(startupTimer);app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="err">Could not start the app: '+esc(e.message||"Check your connection and reload.")+'</p><button class="btn sm" onclick="location.reload()">Reload</button></div>';return}
  clearTimeout(startupTimer);
  if(!db||!user)return;
- app.innerHTML='<p class="empty">Loading…</p>';
- setTimeout(()=>{if(app.innerHTML.includes("Loading…"))app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="err">Loading is stuck. Details: '+esc(window._lastErr||"no error reported")+'</p><button class="btn sm" data-a="out">Sign out</button></div>'},8000);
+ me=await user.me();
+ app.innerHTML='<p class="empty">Loading your campus data…</p>';
+ sub("members",l=>{members=l;render()});
+ sub("slots",l=>{slots=l});
+ sub("tasks",l=>{tasks=l});
+ sub("subs",l=>{subs=l});
+ sub("notes",l=>{notes=l});
+ sub("att",l=>{att=l});
+ sub("data/users/"+me.id,l=>{const d=l.find(x=>x.id==="done");done=d&&d.m||{};const v=l.find(x=>x.id==="seen");seen=v&&v.t||0});
+ render();
 }
 main().catch(e=>{console.error(e);app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="err">App startup failed. Reload the page and try again.</p><button class="btn sm" onclick="location.reload()">Reload</button></div>'});
