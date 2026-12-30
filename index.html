@@ -354,17 +354,9 @@ app.addEventListener("submit",e=>{
 });
 const sub=(p,set)=>db.collection(p).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));lastSync=Date.now();render()},()=>{});
 async function main(){
- try{await boot()}catch(e){console.error(e);app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="meta">Could not reach the database. Check your internet and reload.</p></div>'}
+ const startupTimer=setTimeout(()=>{if(app.innerHTML.includes("Loading…"))app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="err">Startup is taking too long. Check your connection, then reload. If the problem continues, the authentication service may be unavailable.</p><button class="btn sm" onclick="location.reload()">Reload</button></div>'},10000);
+ try{await Promise.race([boot(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Authentication startup timed out")),9000))])}catch(e){console.error(e);clearTimeout(startupTimer);app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="err">Could not start the app: '+esc(e.message||"Check your connection and reload.")+'</p><button class="btn sm" onclick="location.reload()">Reload</button></div>';return}
+ clearTimeout(startupTimer);
  if(!db||!user)return;
  app.innerHTML='<p class="empty">Loading…</p>';
  setTimeout(()=>{if(app.innerHTML.includes("Loading…"))app.innerHTML='<div class="panel gate"><h1>Campus Scheduler</h1><p class="err">Loading is stuck. Details: '+esc(window._lastErr||"no error reported")+'</p><button class="btn sm" data-a="out">Sign out</button></div>'},8000);
- me=await user.me();track("open");
- sub("members",l=>{members=l;loaded=true;if(!M()&&me.isOwner&&!creating){creating=true;safe(db.doc("members/"+me.id).set({name:me.name||"Admin",role:"admin",section:"",status:"active"}))}});
- sub("slots",l=>slots=l);sub("tasks",l=>tasks=l);sub("subs",l=>subs=l);sub("att",l=>att=l);sub("notes",l=>notes=l);
- db.collection("data/users/"+me.id).doc("seen").onSnapshot(s=>{seen=(s.exists&&s.data().t)||0;render()},()=>{});
- db.collection("data/users/"+me.id).doc("done").onSnapshot(s=>{done=(s.exists&&s.data().m)||{};render()},()=>{});
-}
-main();
-</script>
-</body>
-</html>
